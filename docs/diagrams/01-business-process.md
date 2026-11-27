@@ -1,0 +1,56 @@
+# 01 — Business process (As-Is / To-Be)
+
+Tip Jar คือเดโมสมุดบันทึก "ใบเสร็จ" ทิปในเบราว์เซอร์: เลือก ฿50/฿100/฿200/฿500 หรือพิมพ์จำนวน ใส่โน้ต แล้วบันทึกลง localStorage หน้าแสดงว่า "No payment rail connected" และไม่เคยตัดเงินจริง ไม่มี server หรือบัญชี และ `/api/mcp` ตอบได้เฉพาะ initialize กับรายการ tool ที่ว่าง
+
+Last reviewed: 2026-11-28 · commit `a7922c4`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart LR
+  PUSH["push to main"] --> CI["CI: shared Node workflow + security scan"]
+  PUSH -. "Git link names old repo [ต้องยืนยัน]" .-> VERCEL["Vercel project, deployed by CLI"]
+  VERCEL --> SITE["live site"]
+  SITE --> PAGE["app/page.tsx client page"]
+  PAGE --> LOAD{"localStorage tip-jar-v2 readable and valid?"}
+  LOAD -->|"no, bad JSON, not a list"| EMPTYL["empty ledger"]
+  LOAD -->|yes| LIST["tips via parseTips, malformed entries dropped"]
+  EMPTYL --> VIEW["ledger newest first, running total and count"]
+  LIST --> VIEW
+  VIEW --> AMT["pick a denomination or type an amount, add note"]
+  AMT --> VAL{"createTip: amount finite and greater than zero?"}
+  VAL -->|no| ERR["error message, nothing written"]
+  VAL -->|yes| WRITE["tipStore.set: receipt recorded"]
+  VIEW --> RM["Remove one or Clear ledger, toast with Undo"]
+  RM --> WRITE
+  WRITE --> NOMONEY["no payment provider called, no money moves"]
+  WRITE --> TABS["storage event refreshes other tabs"]
+  WRITE -->|"storage blocked or full"| MEM["kept in memory for this visit only"]
+  PAGE -. "error, only if NEXT_PUBLIC_SENTRY_DSN set" .-> SENTRY["Sentry, errors only, personal data stripped"]
+  MCPCALL["MCP client POST /api/mcp"] --> MCP{"method"}
+  MCP -->|"initialize, tools/list"| EMPTY["answers, tool list is empty"]
+  MCP -->|"tools/call, unknown method, bad JSON"| RPCERR["JSON-RPC error, HTTP 400"]
+```
+
+Sources: `app/page.tsx`, `lib/tip-jar.ts`, `app/api/mcp/route.ts`, `lib/sentry.ts`, `PRODUCT.md`
+
+ข้อเท็จจริงสำคัญจากโค้ด:
+
+- ไม่มี Stripe หรือ payment rail ใดๆ และไม่มีกำแพงขอบคุณสาธารณะ (`PRODUCT.md`)
+- known limit: Remove ข้ามแท็บอาจทับทิปที่อีกแท็บเพิ่งบันทึก และลำดับ Undo ข้ามแท็บอาจไม่เรียงตามวันที่ (`PRODUCT.md` §Known limits)
+
+## To-Be
+
+ไม่มี To-Be ที่เขียนไว้ สำหรับกระบวนการของแอป (`PRODUCT.md` ระบุเฉพาะสิ่งที่ไม่ทำ และเป้าหมาย deploy ผ่าน Vercel Git ซึ่งอยู่ในตาราง Gap)
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | push ไป main ไม่ deploy (Vercel link ชี้ repo เดิม deploy ด้วย CLI) → Vercel Git เชื่อม repo นี้ push แล้ว deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9, เขียนไว้ 2026-10-23) |
+| G2 | ไม่มี To-Be ของกระบวนการ (ฟีเจอร์ใหม่ เช่น เก็บข้อมูลฝั่ง server) → owner กำหนดหรือยืนยันว่าคงเป็นเดโมในเบราว์เซอร์ | decide | owner | ไม่มีใน `PRODUCT.md` ส่วน What does not work |
+
+## Open questions
+
+- สถานะ Vercel Git link ปัจจุบัน [ต้องยืนยัน]: `PRODUCT.md` เขียนไว้ 2026-10-23 ว่า push ไป main ไม่ deploy; ตรวจที่ Vercel ก่อนเชื่อว่ายังเป็นจริง
+- ข้อจำกัดข้ามแท็บที่บันทึกไว้ใน `PRODUCT.md` §Known limits ยังไม่มี To-Be ว่าจะแก้หรือไม่
