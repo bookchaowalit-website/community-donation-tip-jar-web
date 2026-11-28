@@ -10,7 +10,7 @@ Last reviewed: 2026-11-28 · commit `a7922c4`
 flowchart LR
   PUSH["push to main"] --> CI["CI: shared Node workflow + security scan"]
   PUSH -->|"Vercel Git link deploys main, verified 2026-11-28"| VERCEL["Vercel project"]
-  VERCEL -->|"production = main HEAD da4c61d, latest deploy via Vercel CLI, verified 2026-11-28"| SITE["live site"]
+  VERCEL -->|"production = main HEAD da4c61d, latest deploy via Vercel Git, verified 2026-11-28"| SITE["live site"]
   SITE --> PAGE["app/page.tsx client page, as in main"]
   PAGE --> LOAD{"localStorage tip-jar-v2 readable and valid?"}
   LOAD -->|"no, bad JSON, not a list"| EMPTYL["empty ledger"]
