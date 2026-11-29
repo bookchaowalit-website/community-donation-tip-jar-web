@@ -3,7 +3,7 @@
 A local tip ledger: pick or type an amount in THB, add a note and "print" a receipt. Receipts and the running total
 are kept in this browser's localStorage only. No payment rail is connected: nothing is charged or sent anywhere.
 
-Live: https://donation-tip-jar.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://donation-tip-jar.bookchaowalit.com (Vercel project Git-linked to `main`, a push to `main` starts a deploy; see `PRODUCT.md`).
 
 ## What it does not do
 
